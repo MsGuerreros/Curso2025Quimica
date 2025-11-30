@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guía Interactiva de Estadística Química</title>
+    
+    <!-- Cargar React y ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Cargar Babel para interpretar JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Cargar Tailwind CSS para estilos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-100">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // --- ICONOS (SVG Inline para evitar dependencias externas complejas) ---
+        const IconActivity = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        );
+        const IconTarget = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+        );
+        const IconBarChart = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        );
+        const IconBook = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        );
+        const IconCalc = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+        );
+        const IconAlert = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        );
+        const IconCheck = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        );
+        const IconX = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        );
+        const IconInfo = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        );
+
+        // --- COMPONENTES UI ---
+
+        const Section = ({ title, icon: Icon, children }) => (
+            <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 mb-6 animate-fade-in">
+                <div className="flex items-center gap-3 mb-4 border-b border-gray-100 pb-2">
+                    <Icon className="text-blue-600" size={24} />
+                    <h2 className="text-xl font-bold text-gray-800">{title}</h2>
+                </div>
+                {children}
+            </div>
+        );
+
+        const Card = ({ title, children, className = "" }) => (
+            <div className={`bg-gray-50 p-4 rounded-md border border-gray-200 ${className}`}>
+                <h3 className="font-semibold text-gray-700 mb-2">{title}</h3>
+                {children}
+            </div>
+        );
+
+        // --- VISUALIZACIONES ---
+
+        // 1. Demo de Robustez (Media vs Mediana)
+        const RobustnessDemo = () => {
+            const [data, setData] = useState([10, 10.2, 9.8, 10.1, 10.5]);
+            
+            const updateValue = (index, newValue) => {
+                const newData = [...data];
+                newData[index] = parseFloat(newValue) || 0;
+                setData(newData);
+            };
+
+            const mean = data.reduce((a, b) => a + b, 0) / data.length;
+            const sorted = [...data].sort((a, b) => a - b);
+            const median = sorted[Math.floor(sorted.length / 2)];
+
+            return (
+                <div className="flex flex-col gap-4">
+                    <div className="p-4 bg-blue-50 border border-blue-100 rounded text-sm text-blue-800">
+                        <strong className="block mb-1 flex items-center gap-2"><IconActivity size={16}/> Experimento de Robustez:</strong>
+                        Imagina que tienes 5 mediciones de Plomo (Pb). El último valor (Dato 5) suele ser susceptible a errores de contaminación. 
+                        <br/>
+                        <strong>Desafío:</strong> Cambia el Dato 5 a un valor extremo (ej. 100 ppm) y observa qué le pasa a la Media vs la Mediana.
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+                        {data.map((val, idx) => (
+                            <div key={idx} className="flex flex-col">
+                                <label className="text-xs text-gray-500 mb-1">Muestra {idx + 1} (ppm)</label>
+                                <input 
+                                    type="number" 
+                                    value={val} 
+                                    onChange={(e) => updateValue(idx, e.target.value)}
+                                    className={`p-2 border rounded font-mono w-full ${idx === 4 ? 'border-red-400 bg-red-50' : 'border-gray-300'}`}
+                                />
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                        <div className="bg-white p-4 border rounded shadow-sm flex flex-col items-center transition-colors duration-300">
+                            <span className="text-gray-500 text-sm">Media Aritmética</span>
+                            <span className={`text-2xl font-bold ${mean > 15 ? 'text-red-600' : 'text-gray-800'}`}>
+                                {mean.toFixed(2)}
+                            </span>
+                            <span className="text-xs text-center text-gray-400 mt-1">Sensible a outliers</span>
+                        </div>
+                        <div className="bg-white p-4 border rounded shadow-sm flex flex-col items-center">
+                            <span className="text-gray-500 text-sm">Mediana</span>
+                            <span className="text-2xl font-bold text-green-600">{median.toFixed(2)}</span>
+                            <span className="text-xs text-center text-gray-400 mt-1">Robusta (Recomendada en trazas)</span>
+                        </div>
+                    </div>
+                    
+                    {mean > 12 && (
+                        <div className="flex items-center gap-2 text-red-600 text-sm font-medium animate-pulse bg-red-50 p-2 rounded">
+                            <IconAlert size={16} />
+                            ¡Alerta! La media está sesgada por el error experimental. La mediana es el reporte correcto aquí.
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // 2. Boxplot SVG Interactivo
+        const BoxPlotViz = () => {
+            return (
+                <div className="flex flex-col md:flex-row items-center gap-8">
+                    <div className="relative w-full h-64 border bg-white rounded shadow-inner p-2">
+                        <svg width="100%" height="100%" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet">
+                            {/* Eje */}
+                            <line x1="50" y1="180" x2="350" y2="180" stroke="#333" strokeWidth="2" />
+                            
+                            {/* Bigotes */}
+                            <line x1="100" y1="100" x2="140" y2="100" stroke="#333" strokeWidth="2" strokeDasharray="4"/>
+                            <line x1="260" y1="100" x2="300" y2="100" stroke="#333" strokeWidth="2" strokeDasharray="4"/>
+                            
+                            <line x1="100" y1="80" x2="100" y2="120" stroke="#333" strokeWidth="2" />
+                            <text x="100" y="140" textAnchor="middle" fontSize="12" fill="#666">Mínimo (Q1 - 1.5*IQR)</text>
+
+                            <line x1="300" y1="80" x2="300" y2="120" stroke="#333" strokeWidth="2" />
+                            <text x="300" y="140" textAnchor="middle" fontSize="12" fill="#666">Máximo (Q3 + 1.5*IQR)</text>
+
+                            {/* Caja */}
+                            <rect x="140" y="60" width="120" height="80" fill="#bfdbfe" stroke="#2563eb" strokeWidth="2" />
+                            <text x="140" y="50" textAnchor="middle" fontSize="12" fill="#2563eb">Q1 (25%)</text>
+                            <text x="260" y="50" textAnchor="middle" fontSize="12" fill="#2563eb">Q3 (75%)</text>
+
+                            {/* Mediana */}
+                            <line x1="190" y1="60" x2="190" y2="140" stroke="#dc2626" strokeWidth="3" />
+                            <text x="190" y="160" textAnchor="middle" fontSize="12" fill="#dc2626" fontWeight="bold">Mediana</text>
+
+                            {/* Outlier */}
+                            <circle cx="340" cy="100" r="4" fill="red" />
+                            <text x="340" y="90" textAnchor="middle" fontSize="10" fill="red">Outlier</text>
+                        </svg>
+                    </div>
+                    <div className="w-full md:w-1/3 text-sm text-gray-700 space-y-2">
+                        <p><strong>Anatomía del Diagrama de Caja:</strong></p>
+                        <ul className="list-disc pl-4 space-y-1">
+                            <li><strong>Caja Azul (IQR):</strong> Contiene el 50% central de tus datos. Si es muy ancha, tienes alta variabilidad.</li>
+                            <li><strong>Línea Roja (Mediana):</strong> El centro real. Si no está en el medio de la caja, tus datos son asimétricos.</li>
+                            <li><strong>Punto Rojo (Outlier):</strong> Datos sospechosos. En química, ¡revisa si lavaste mal el material!</li>
+                        </ul>
+                    </div>
+                </div>
+            );
+        };
+
+        // 3. Calculadora de Muestreo
+        const SampleSizeCalc = () => {
+            const [confidence, setConfidence] = useState(1.96); // 95%
+            const [sigma, setSigma] = useState(2.5); // Desviación estándar
+            const [error, setError] = useState(0.5); // Error tolerable
+
+            // n = (Z * sigma / E)^2
+            const n = Math.pow((confidence * sigma) / error, 2);
+
+            return (
+                <div className="bg-slate-50 p-6 rounded border border-slate-200">
+                    <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+                        <IconCalc size={20} /> Calculadora de Tamaño de Muestra
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Confianza (Z)</label>
+                            <select 
+                                value={confidence} 
+                                onChange={(e) => setConfidence(parseFloat(e.target.value))}
+                                className="w-full p-2 border rounded border-gray-300"
+                            >
+                                <option value={1.645}>90% (Z=1.645)</option>
+                                <option value={1.96}>95% (Z=1.96) - Estándar</option>
+                                <option value={2.58}>99% (Z=2.58) - Crítico</option>
+                            </select>
+                            <p className="text-xs text-gray-500 mt-1">Nivel de certeza requerido por la norma.</p>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Variabilidad (σ)</label>
+                            <input 
+                                type="number" 
+                                value={sigma}
+                                step="0.1"
+                                onChange={(e) => setSigma(parseFloat(e.target.value))}
+                                className="w-full p-2 border rounded border-gray-300"
+                            />
+                            <p className="text-xs text-gray-500 mt-1">Desviación estándar histórica del método.</p>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Error Tolerable (d)</label>
+                            <input 
+                                type="number" 
+                                value={error}
+                                step="0.1"
+                                onChange={(e) => setError(parseFloat(e.target.value))}
+                                className="w-full p-2 border rounded border-gray-300"
+                            />
+                            <p className="text-xs text-gray-500 mt-1">Margen de error aceptable (ej. mg/L).</p>
+                        </div>
+                    </div>
+
+                    <div className="mt-6 bg-white p-4 rounded border border-blue-200 text-center shadow-sm">
+                        <span className="text-gray-600 text-sm">Muestras necesarias (n):</span>
+                        <div className="text-4xl font-bold text-blue-700 mt-2">
+                            {isFinite(n) ? Math.ceil(n) : "---"}
+                        </div>
+                        <p className="text-sm text-gray-500 mt-2">
+                            Si reduces el error permitido a la mitad, necesitarás <strong>4 veces</strong> más muestras.
+                        </p>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- DATOS DEL QUIZ ---
+        const quizData = [
+            {
+                question: "Estás analizando trazas de mercurio en peces. La mayoría de muestras tienen 0.01 ppm, pero una muestra marca 5.0 ppm. ¿Qué medida de tendencia central reportas?",
+                options: [
+                    { id: 'a', text: "Media Aritmética", correct: false, reason: "Incorrecto. La media será 'arrastrada' por el valor de 5.0 ppm, dando una falsa impresión de contaminación general alta." },
+                    { id: 'b', text: "Mediana", correct: true, reason: "¡Correcto! La mediana ignora el valor extremo y refleja mejor la concentración típica de la población." },
+                    { id: 'c', text: "Moda", correct: false, reason: "Aunque útil, en datos continuos químicos la moda suele ser menos informativa que la mediana para posición." },
+                ]
+            },
+            {
+                question: "Tienes dos métodos para medir pH. Método A tiene una varianza de 0.01. Método B tiene una varianza de 0.5. ¿Cuál es más preciso?",
+                options: [
+                    { id: 'a', text: "Método A", correct: true, reason: "Correcto. Menor varianza indica que los datos están menos dispersos, es decir, mayor precisión." },
+                    { id: 'b', text: "Método B", correct: false, reason: "Incorrecto. Alta varianza significa que los resultados están muy dispersos, baja precisión." },
+                    { id: 'c', text: "Son iguales", correct: false, reason: "Falso. La varianza es una medida directa de dispersión/precisión." },
+                ]
+            },
+            {
+                question: "¿Para qué sirve el Coeficiente de Variación (CV) en un laboratorio analítico?",
+                options: [
+                    { id: 'a', text: "Para saber si la muestra es ácida o básica", correct: false, reason: "El CV no mide propiedades químicas." },
+                    { id: 'b', text: "Para comparar la precisión entre métodos con unidades diferentes", correct: true, reason: "Exacto. Al ser un porcentaje adimensional, permite comparar la dispersión de mediciones en mg/L vs absorbancia." },
+                    { id: 'c', text: "Para calcular el error sistemático", correct: false, reason: "El CV mide error aleatorio (precisión), no sistemático (exactitud)." },
+                ]
+            }
+        ];
+
+        const Quiz = () => {
+            const [answers, setAnswers] = useState({});
+            const [showFeedback, setShowFeedback] = useState({});
+
+            const handleSelect = (qIndex, optionId) => {
+                setAnswers(prev => ({...prev, [qIndex]: optionId}));
+                setShowFeedback(prev => ({...prev, [qIndex]: true}));
+            };
+
+            return (
+                <div className="space-y-6">
+                    {quizData.map((q, idx) => (
+                        <div key={idx} className="border border-gray-200 rounded-lg p-5 bg-white shadow-sm">
+                            <p className="font-semibold text-gray-800 mb-3">{idx + 1}. {q.question}</p>
+                            <div className="space-y-2">
+                                {q.options.map((opt) => (
+                                    <button
+                                        key={opt.id}
+                                        onClick={() => handleSelect(idx, opt.id)}
+                                        disabled={!!answers[idx]}
+                                        className={`w-full text-left p-3 rounded border transition-all duration-200 ${
+                                            answers[idx] === opt.id 
+                                                ? (opt.correct ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500')
+                                                : 'border-gray-200 hover:bg-gray-50'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between">
+                                            <span>{opt.text}</span>
+                                            {answers[idx] === opt.id && (
+                                                opt.correct ? <IconCheck size={18} className="text-green-600"/> : <IconX size={18} className="text-red-600"/>
+                                            )}
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                            {showFeedback[idx] && (
+                                <div className={`mt-3 text-sm p-3 rounded animate-fade-in ${
+                                    quizData[idx].options.find(o => o.id === answers[idx]).correct ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                }`}>
+                                    <strong>Análisis:</strong> {quizData[idx].options.find(o => o.id === answers[idx]).reason}
+                                </div>
+                            )}
+                        </div>
+                    ))}
+                </div>
+            );
+        };
+
+        // --- APP PRINCIPAL ---
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('descriptive');
+
+            const tabs = [
+                { id: 'descriptive', label: 'Estadística Descriptiva', icon: IconActivity },
+                { id: 'visualization', label: 'Visualización', icon: IconBarChart },
+                { id: 'sampling', label: 'Muestreo', icon: IconTarget },
+                { id: 'quiz', label: 'Autoevaluación', icon: IconBook },
+            ];
+
+            return (
+                <div className="min-h-screen font-sans text-slate-800 p-4 md:p-8">
+                    <div className="max-w-4xl mx-auto">
+                        
+                        {/* Header */}
+                        <header className="mb-8 text-center md:text-left">
+                            <h1 className="text-3xl md:text-4xl font-extrabold text-blue-900 mb-2">
+                                Guía de Estadística Aplicada
+                            </h1>
+                            <p className="text-lg text-slate-600">
+                                Enfoque Quimiométrico y Ambiental | Sin fórmulas vacías, solo análisis.
+                            </p>
+                        </header>
+
+                        {/* Navegación */}
+                        <nav className="flex flex-wrap gap-2 mb-6">
+                            {tabs.map(tab => (
+                                <button
+                                    key={tab.id}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={`flex items-center gap-2 px-4 py-2 rounded-full font-medium transition-all ${
+                                        activeTab === tab.id 
+                                            ? 'bg-blue-600 text-white shadow-md' 
+                                            : 'bg-white text-slate-600 hover:bg-blue-50'
+                                    }`}
+                                >
+                                    <tab.icon size={18} />
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </nav>
+
+                        {/* Área de Contenido */}
+                        <main>
+                            {activeTab === 'descriptive' && (
+                                <Section title="Estadística Descriptiva: Más allá del promedio" icon={IconActivity}>
+                                    <div className="prose text-gray-600 mb-6 max-w-none">
+                                        <p>
+                                            Calcular el promedio ciegamente es peligroso. 
+                                            Debes distinguir entre <strong className="text-gray-800">Precisión</strong> (Varianza/Desviación) y 
+                                            <strong className="text-gray-800"> Exactitud</strong> (Sesgo de la media).
+                                        </p>
+                                    </div>
+
+                                    <div className="grid md:grid-cols-2 gap-4 mb-8">
+                                        <Card title="Conceptos Clave">
+                                            <ul className="space-y-2 text-sm">
+                                                <li className="flex items-start gap-2">
+                                                    <div className="min-w-1 h-4 w-1 bg-blue-500 mt-1"></div>
+                                                    <div>
+                                                        <strong>Variable vs. Dato:</strong> pH es la variable; 7.2 es el dato. 
+                                                        No confundas lo que mides con el resultado.
+                                                    </div>
+                                                </li>
+                                                <li className="flex items-start gap-2">
+                                                    <div className="min-w-1 h-4 w-1 bg-green-500 mt-1"></div>
+                                                    <div>
+                                                        <strong>Coeficiente de Variación (CV):</strong> Indispensable para validar métodos. 
+                                                        Si CV {'>'} 5% en volumetría, tu técnica es deficiente.
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </Card>
+                                        <Card title="La Trampa de la Media Geométrica">
+                                            <p className="text-sm">
+                                                ¿Promedias pH aritméticamente? <strong className="text-red-600">ERROR.</strong> El pH es logarítmico. 
+                                                El "centro" real de escalas logarítmicas o crecimientos exponenciales (bacterias) se estima mejor con la Media Geométrica.
+                                            </p>
+                                        </Card>
+                                    </div>
+
+                                    <h3 className="font-bold text-gray-800 mb-3">Simulación: Robustez Estadística</h3>
+                                    <RobustnessDemo />
+                                </Section>
+                            )}
+
+                            {activeTab === 'visualization' && (
+                                <Section title="Visualización de Datos: Detectando Anomalías" icon={IconBarChart}>
+                                    <div className="prose text-gray-600 mb-6 max-w-none">
+                                        <p>
+                                            Un gráfico vale más que mil tablas ANOVA. El error más común es asumir normalidad sin ver los datos. 
+                                            Usa el <strong>Boxplot</strong> para control de calidad rápido.
+                                        </p>
+                                    </div>
+                                    
+                                    <div className="bg-white p-4 border rounded mb-6">
+                                        <h3 className="font-bold text-center mb-4">Diagrama de Caja y Bigotes (Boxplot)</h3>
+                                        <BoxPlotViz />
+                                    </div>
+
+                                    <div className="bg-yellow-50 p-4 rounded border-l-4 border-yellow-400">
+                                        <h4 className="font-bold text-yellow-800 flex items-center gap-2">
+                                            <IconInfo size={18}/> Tip:
+                                        </h4>
+                                        <p className="text-sm text-yellow-800 mt-1">
+                                            No presentes un informe con un diagrama de pastel (pie chart). En su lugar usar barras o boxplots.
+                                        </p>
+                                    </div>
+                                </Section>
+                            )}
+
+                            {activeTab === 'sampling' && (
+                                <Section title="Muestreo: Diseñando el éxito" icon={IconTarget}>
+                                    <div className="prose text-gray-600 mb-6 max-w-none">
+                                        <p>
+                                            Puedes tener el mejor espectrómetro de masas del mundo, pero si tu muestreo es malo, tu resultado es poco confiable.
+                                            El tamaño de muestra (n) no se adivina, se calcula.
+                                        </p>
+                                    </div>
+                                    <SampleSizeCalc />
+                                    
+                                    <div className="mt-6 grid md:grid-cols-2 gap-4">
+                                        <Card title="Muestreo Probabilístico">
+                                            <p className="text-sm mb-2">Cada molécula o litro de agua tiene la misma probabilidad de ser elegida.</p>
+                                            <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded inline-block mb-1">Aleatorio Simple</span>
+                                            <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded ml-2 inline-block">Estratificado</span>
+                                        </Card>
+                                        <Card title="Muestreo No Probabilístico">
+                                            <p className="text-sm mb-2">Elegir "lo que está fácil de alcanzar". Introduce sesgos masivos.</p>
+                                            <span className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded inline-block mb-1">Por conveniencia</span>
+                                            <span className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded ml-2 inline-block">A juicio</span>
+                                        </Card>
+                                    </div>
+                                </Section>
+                            )}
+
+                            {activeTab === 'quiz' && (
+                                <Section title="Autoevaluación: Valida tu conocimiento" icon={IconBook}>
+                                    <p className="mb-6 text-gray-600">
+                                        Demuestra que entendiste los conceptos. Equivocarse aquí es gratis; equivocarse en el reporte final cuesta la carrera.
+                                    </p>
+                                    <Quiz />
+                                </Section>
+                            )}
+                        </main>
+                        
+                        <footer className="mt-12 text-center text-slate-400 text-sm pb-8">
+                            <p>© 2025 Michael Guerrero | Fundamentos de Ciencia de Datos: Aplicada a la Química</p>
+                        </footer>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
